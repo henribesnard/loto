@@ -1,0 +1,32 @@
+{
+  "total_count": 2,
+  "incomplete_results": false,
+  "items": [
+    {
+      "number": 101,
+      "title": "fix(workflow): extraction robuste du texte de réponse Mistral",
+      "html_url": "https://github.com/henribesnard/loto/pull/101",
+      "state": "closed",
+      "closed_at": "2026-11-20T10:15:00Z",
+      "body": "Les modèles récents renvoient une liste de blocs (thinking, text) : on ne garde que les blocs texte pour le commentaire LLM.\n\nFixes #98.",
+      "user": {"login": "henribesnard"},
+      "pull_request": {
+        "html_url": "https://github.com/henribesnard/loto/pull/101",
+        "merged_at": "2026-11-20T10:15:00Z"
+      }
+    },
+    {
+      "number": 97,
+      "title": "feat(lotagent): méthode markov du 1er ordre conditionnée",
+      "html_url": "https://github.com/henribesnard/loto/pull/97",
+      "state": "closed",
+      "closed_at": "2026-11-05T09:02:00Z",
+      "body": "Ajoute la méthode `markov` au registre de méthodes, avec backtest walk-forward associé.",
+      "user": {"login": "henribesnard"},
+      "pull_request": {
+        "html_url": "https://github.com/henribesnard/loto/pull/97",
+        "merged_at": "2026-11-05T09:02:00Z"
+      }
+    }
+  ]
+}

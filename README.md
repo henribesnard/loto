@@ -106,8 +106,8 @@ tests/          tests unittest (données synthétiques, aucun accès réseau)
 ## Agent Mistral : workflow déployé (« se lance directement »)
 
 Le dépôt embarque aussi un **worker Mistral Workflows** (`apps/worker/`) déployé en *managed
-deployment* depuis ce dépôt GitHub. Une fois déployé, le workflow **`proposer-grilles`** se
-lance directement dans AI Studio (ou via API/MCP) — plus besoin de terminal :
+deployment* depuis ce dépôt GitHub. Une fois déployé, les workflows **`proposer-grilles`** et
+**`rattrapage-depot`** se lancent directement dans AI Studio (ou via API/MCP) — plus besoin de terminal :
 
 - **Entrée** (JSON) : `{"jeu": "eurodreams", "grilles": 2, "seed": 42, "methodes": null,
   "avec_commentaire_llm": true, "modele": "mistral-large-latest", "csv_path": null}`
@@ -122,8 +122,39 @@ Pipeline du workflow (toutes les I/O dans des activités, code déterministe) :
 `telecharger_historique` (archives FDJ) → `charger_proposer` (stats + moteur lotagent) →
 `rediger_commentaire` (appel modèle Mistral via `get_mistral_client()`).
 
+### Workflow `rattrapage-depot` (récap GitHub → Slack self-DM)
+
+Le même worker sert un second workflow, **`rattrapage-depot`**, lançable à la demande
+(AI Studio, API `client.workflows.*`, MCP) :
+
+- **Entrée** (JSON) : `{"depot": "henribesnard/loto", "depuis": "2026-11-01", "max_pr": 30,
+  "publier_slack": true, "dry_run": true, "slack_user_id": null, "avec_resumes_llm": true,
+  "modele": "mistral-large-latest"}`
+  - `depot` : `owner/repo` ; `depuis` : date `YYYY-MM-DD` (fusions prises en compte à partir
+    de cette date, inclus)
+  - `dry_run` (défaut `true`) : le récap est produit mais **aucun message Slack n'est posté** ;
+    passer `dry_run: false` pour publier
+  - `publier_slack` : publie le récapitulatif dans la conversation Slack de l'utilisateur
+    avec lui-même (self-DM retrouvé via `auth.test` avec un token utilisateur `xoxp-…` ;
+    avec un bot token `xoxb-…`, renseigner `slack_user_id`)
+- **Sortie** : les PR fusionnées depuis la date et les PR ouvertes (en attente de revue),
+  chacune avec un résumé en une ligne et son lien, le texte du récap (`recap`), et la
+  publication Slack (`publication`, `null` en dry-run).
+
+Pipeline (toutes les I/O dans des activités, code déterministe) :
+`rechercher_pr_fusionnes` (API REST GitHub, search `is:pr is:merged merged:>=…`) →
+`lister_pr_ouvertes` (API REST GitHub, PR `state=open`) → `resumer_prs` (résumés en une
+ligne par modèle Mistral) → formatage mrkdwn → `publier_sur_slack` (Web API Slack :
+`auth.test` → `conversations.open` self-DM → `chat.postMessage`).
+
+**Secrets du déploiement** (secrets du workspace Studio, exposés en variables
+d'environnement du worker, jamais dans le code) :
+- `GITHUB_TOKEN` : PAT GitHub en lecture — nécessaire pour les dépôts privés ; sans token,
+  repli sur l'API non authentifiée (dépôts publics uniquement, rate-limitée)
+- `SLACK_TOKEN` : token Slack, scopes `chat:write`, `im:write`, `users:read`
+
 ```
-apps/worker/            worker Mistral Workflows (workflow proposer-grilles + tests)
+apps/worker/            worker Mistral Workflows (workflows proposer-grilles, rattrapage-depot + tests)
 deploy/docker/Dockerfile.worker   image du worker (contexte de build : racine du dépôt)
 .agents/skills/capability-workflows/   skill d authoring Mistral Workflows (référence)
 ```

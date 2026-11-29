@@ -1,0 +1,6 @@
+[
+  {"numero": 101, "resume": "Corrige l'extraction du texte des réponses Mistral (blocs thinking/text)."},
+  {"numero": 97, "resume": "Ajoute la méthode de scoring markov du 1er ordre au moteur lotagent."},
+  {"numero": 103, "resume": "Ajoute le workflow rattrapage-depot qui poste un récap GitHub sur Slack."},
+  {"numero": 102, "resume": "Documente la méthode de backtest walk-forward."}
+]

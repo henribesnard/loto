@@ -10,7 +10,7 @@ WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir "mistralai-workflows[mistralai]>=3.17.1" "pydantic>=2"
+    && pip install --no-cache-dir "mistralai-workflows[mistralai]>=3.17.1,<4" "pydantic>=2"
 
 COPY . .
 
