@@ -172,6 +172,16 @@ combinés sportifs** lisibles par un humain ; **aucun pari réel n'est jamais pl
   `commentaire_llm`, et **`avertissement`** (jeu responsable, toujours présent :
   risque de perte totale, estimations ≠ garanties, 18+, joueurs-info-service.fr — 09 74 75 13 13).
 
+> **Visibilité dans Studio / Vibe.** Le workflow n'apparaît dans Studio (Workflows → Liste) et
+> n'est appelable (Studio, API `client.workflows.*`, MCP) que lorsque le **déploiement managé du
+> worker est reconstruit sur une révision contenant ce code** (branche de la PR, ou merge sur la
+> branche par défaut). Le déploiement existant continue de servir l'ancienne image : il
+> n'enregistre que `proposer-grilles`. Redéployer depuis ce dépôt, révision = commit de la PR,
+> build context `.`, Dockerfile `deploy/docker/Dockerfile.worker` (SDK workflows épinglé `<4.0.0`
+> : la 4.0.0 retire des arguments de `workflow.define()` et le worker n'enregistrerait plus
+> aucun workflow). Aucun enregistrement manuel : `discover_all_workflows_in_package("worker.workflows")`
+> découvre `proposer-combines` automatiquement.
+
 Pipeline (toutes les I/O — HTTP, fichiers, LLM — dans des activités ; code déterministe,
 `workflow.now()` pour l'horloge) :
 `collecter_cotes_bookmaker` (une exécution par bookmaker, en parallèle) → `collecter_stats_sport`

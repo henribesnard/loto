@@ -10,7 +10,10 @@ WORKDIR /app
 
 COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir "mistralai-workflows[mistralai]>=3.17.1" "pydantic>=2"
+    # SDK 3.x pinned : en 4.0.0, workflow.define() n'accepte plus workflow_display_name /
+    # workflow_description -> les modules de workflows échouent à l'import et le worker
+    # n'enregistre aucun workflow (découverte qui ignore le module en erreur).
+    && pip install --no-cache-dir "mistralai-workflows[mistralai]>=3.17.1,<4.0.0" "pydantic>=2"
 
 COPY . .
 
