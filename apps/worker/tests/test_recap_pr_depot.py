@@ -148,12 +148,12 @@ def test_formater_recap():
 def test_publication_slack_avec_http_mocke(monkeypatch):
     async def faux_slack(message, slack_user_id, token):
         assert token == "xoxp-test"
-        assert "Rattrapage" in message
+        assert "Récap PR" in message
         return {"channel": "D0123ABCD", "ts": "1234567890.123456", "url": "https://workspace.slack.com/archives/D0123ABCD/p1234567890123456"}
 
     monkeypatch.setattr(rd, "_slack_publier", faux_slack)
     monkeypatch.setenv("SLACK_TOKEN", "xoxp-test")
-    pub = asyncio.run(rd.publier_sur_slack("Rattrapage test", None))
+    pub = asyncio.run(rd.publier_sur_slack("Récap PR test", None))
     assert pub["channel"] == "D0123ABCD"
     assert pub["ts"] == "1234567890.123456"
     assert pub["url"].startswith("https://")

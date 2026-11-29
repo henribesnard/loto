@@ -398,7 +398,7 @@ def _formater_recap(
     en_attente: list[ItemPR],
 ) -> str:
     lignes = [
-        f"*Rattrapage du dépôt `{depot}`* — fusions depuis le {depuis} (exécuté le {execute_le})",
+        f"*Récap PR du dépôt `{depot}`* — fusions depuis le {depuis} (exécuté le {execute_le})",
         "",
         f"*Fusionnées ({len(fusionnes)})*",
     ]
