@@ -107,7 +107,7 @@ tests/          tests unittest (données synthétiques, aucun accès réseau)
 
 Le dépôt embarque aussi un **worker Mistral Workflows** (`apps/worker/`) déployé en *managed
 deployment* depuis ce dépôt GitHub. Une fois déployé, les workflows **`proposer-grilles`** et
-**`rattrapage-depot`** se lancent directement dans AI Studio (ou via API/MCP) — plus besoin de terminal :
+**`recap-pr-depot`** se lancent directement dans AI Studio (ou via API/MCP) — plus besoin de terminal :
 
 - **Entrée** (JSON) : `{"jeu": "eurodreams", "grilles": 2, "seed": 42, "methodes": null,
   "avec_commentaire_llm": true, "modele": "mistral-large-latest", "csv_path": null}`
@@ -122,24 +122,28 @@ Pipeline du workflow (toutes les I/O dans des activités, code déterministe) :
 `telecharger_historique` (archives FDJ) → `charger_proposer` (stats + moteur lotagent) →
 `rediger_commentaire` (appel modèle Mistral via `get_mistral_client()`).
 
-### Workflow `rattrapage-depot` (récap GitHub → Slack self-DM)
+### Workflow `recap-pr-depot` (récap des PR GitHub → Slack self-DM)
 
-Le même worker sert un second workflow, **`rattrapage-depot`**, lançable à la demande
-(AI Studio, API `client.workflows.*`, MCP) :
+Le même worker sert un second workflow, **`recap-pr-depot`**, lançable à la demande
+(AI Studio, API `client.workflows.*`, MCP — et dans Vibe Work via `+` → Workflows, car sa
+sortie est un `ChatAssistantWorkflowOutput` publiable comme assistant conversationnel) :
 
 - **Entrée** (JSON) : `{"depot": "henribesnard/loto", "depuis": "2026-11-01", "max_pr": 30,
   "publier_slack": true, "dry_run": true, "slack_user_id": null, "avec_resumes_llm": true,
   "modele": "mistral-large-latest"}`
-  - `depot` : `owner/repo` ; `depuis` : date `YYYY-MM-DD` (fusions prises en compte à partir
-    de cette date, inclus)
+  - `depot` : `owner/repo` ; `depuis` : date `YYYY-MM-DD` facultative (fusions prises en compte
+    à partir de cette date, inclus) — **omise** : fenêtre glissante, « hier » (calculée via
+    `workflow.now()`, utile pour une planification quotidienne)
   - `dry_run` (défaut `true`) : le récap est produit mais **aucun message Slack n'est posté** ;
     passer `dry_run: false` pour publier
   - `publier_slack` : publie le récapitulatif dans la conversation Slack de l'utilisateur
     avec lui-même (self-DM retrouvé via `auth.test` avec un token utilisateur `xoxp-…` ;
     avec un bot token `xoxb-…`, renseigner `slack_user_id`)
-- **Sortie** : les PR fusionnées depuis la date et les PR ouvertes (en attente de revue),
-  chacune avec un résumé en une ligne et son lien, le texte du récap (`recap`), et la
-  publication Slack (`publication`, `null` en dry-run).
+- **Sortie** : `ChatAssistantWorkflowOutput` — le récap en texte (rendu dans le chat Vibe Work,
+  ou posté sur Slack) + `structuredContent` avec le détail structuré : PR fusionnées depuis la
+  date et PR ouvertes (en attente de revue), chacune avec un résumé en une ligne et son lien,
+  la publication Slack (`publication`, `null` en dry-run) et `publication_erreur` si le post
+  Slack échoue (ex. secret `SLACK_TOKEN` non lié : le récap reste produit).
 
 Pipeline (toutes les I/O dans des activités, code déterministe) :
 `rechercher_pr_fusionnes` (API REST GitHub, search `is:pr is:merged merged:>=…`) →
@@ -153,8 +157,13 @@ d'environnement du worker, jamais dans le code) :
   repli sur l'API non authentifiée (dépôts publics uniquement, rate-limitée)
 - `SLACK_TOKEN` : token Slack, scopes `chat:write`, `im:write`, `users:read`
 
+**Planification** : une planification `0 8 * * *` (Europe/Paris) exécute `recap-pr-depot`
+tous les matins à 8 h sur `henribesnard/loto` (fenêtre glissante « hier », `dry_run=false`,
+`publier_slack=true`) : le récap part dans le self-DM Slack dès que le secret `SLACK_TOKEN`
+est lié au déploiement ; sinon il reste lisible dans le résultat de l'exécution (Studio).
+
 ```
-apps/worker/            worker Mistral Workflows (workflows proposer-grilles, rattrapage-depot + tests)
+apps/worker/            worker Mistral Workflows (workflows proposer-grilles, recap-pr-depot + tests)
 deploy/docker/Dockerfile.worker   image du worker (contexte de build : racine du dépôt)
 .agents/skills/capability-workflows/   skill d authoring Mistral Workflows (référence)
 ```

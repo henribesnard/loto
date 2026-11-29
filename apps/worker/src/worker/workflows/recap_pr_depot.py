@@ -1,10 +1,16 @@
-"""Workflow Mistral « rattrapage-depot » : rattraper un dépôt GitHub et poster le récap sur Slack.
+"""Workflow Mistral « recap-pr-depot » : récap des PR d'un dépôt GitHub, publié dans Vibe Work / Slack.
 
-Entrée : l'identifiant du dépôt ("owner/repo") et une date de départ ("YYYY-MM-DD").
+Entrée : l'identifiant du dépôt ("owner/repo") et une date de départ facultative
+("YYYY-MM-DD" ; si omise, fenêtre glissante : hier, calculée via workflow.now()).
 Le workflow liste les pull requests **fusionnées depuis cette date** et celles **encore
 ouvertes (en attente de revue)**, chacune avec un résumé en une ligne et son lien, puis
 publie le récapitulatif sur Slack dans la conversation de l'utilisateur avec lui-même
 (self-DM, retrouvé via auth.test quand le token est un token utilisateur).
+
+La sortie est un `ChatAssistantWorkflowOutput` (contenu texte = récap mrkdwn,
+`structuredContent` = données structurées) : le workflow est ainsi publiable comme
+assistant conversationnel dans Vibe Work (menu `+` → Workflows) et appelable
+directement dans une conversation.
 
 Pipeline : recherche GitHub (API REST) → résumés en une ligne (modèle Mistral) →
 formatage du récap (mrkdwn Slack) → publication Slack (Web API).
@@ -30,6 +36,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 
 import mistralai.workflows as workflows
+import mistralai.workflows.plugins.mistralai as workflows_mistralai
 
 GITHUB_API = "https://api.github.com"
 SLACK_API = "https://slack.com/api"
@@ -47,9 +54,9 @@ RESUME_SYSTEM_PROMPT = (
 )
 
 
-class RattrapageInput(BaseModel):
+class RecapPRInput(BaseModel):
     depot: str
-    depuis: str
+    depuis: Optional[str] = None
     max_pr: int = Field(default=30, ge=1, le=100)
     publier_slack: bool = True
     dry_run: bool = True
@@ -66,7 +73,9 @@ class RattrapageInput(BaseModel):
 
     @field_validator("depuis")
     @classmethod
-    def _date_valide(cls, v: str) -> str:
+    def _date_valide(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
         if not DATE_RE.match(v):
             raise ValueError("depuis attendu au format YYYY-MM-DD")
         try:
@@ -94,7 +103,7 @@ class PublicationSlack(BaseModel):
     url: Optional[str] = None
 
 
-class RattrapageOutput(BaseModel):
+class RecapPROutput(BaseModel):
     depot: str
     depuis: str
     execute_le: str
@@ -104,6 +113,7 @@ class RattrapageOutput(BaseModel):
     en_attente: list[ItemPR]
     recap: str
     publication: Optional[PublicationSlack] = None
+    publication_erreur: Optional[str] = None
     dry_run: bool
 
 
@@ -412,21 +422,23 @@ def _formater_recap(
 
 
 @workflows.workflow.define(
-    name="rattrapage-depot",
-    workflow_display_name="Rattrapage d'un dépôt GitHub → récap Slack (self-DM)",
+    name="recap-pr-depot",
+    workflow_display_name="Récap des PR d'un dépôt GitHub (fusionnées + en attente de revue)",
     workflow_description=(
-        "Étant donné un dépôt GitHub (owner/repo) et une date, liste les pull requests "
-        "fusionnées depuis cette date et celles encore ouvertes (en attente de revue), "
-        "chacune avec un résumé en une ligne et son lien, puis publie le récapitulatif sur "
-        "Slack dans la conversation de l'utilisateur avec lui-même. dry_run=true (défaut) : "
-        "le récap est produit mais aucun message n'est posté."
+        "Étant donné un dépôt GitHub (owner/repo) et éventuellement une date (sinon : hier), "
+        "liste les pull requests fusionnées depuis cette date et celles encore ouvertes (en "
+        "attente de revue), chacune avec un résumé en une ligne et son lien, puis publie le "
+        "récapitulatif sur Slack dans la conversation de l'utilisateur avec lui-même. "
+        "Sortie conversationnelle (ChatAssistantWorkflowOutput) : publiable et appelable dans "
+        "Vibe Work. dry_run=true : le récap est produit mais aucun message n'est posté."
     ),
 )
-class RattrapageDepotWorkflow:
+class RecapPRDepotWorkflow:
     @workflows.workflow.entrypoint
-    async def run(self, input: RattrapageInput) -> RattrapageOutput:
+    async def run(self, input: RecapPRInput) -> workflows_mistralai.ChatAssistantWorkflowOutput:
         execute_le = workflows.workflow.now()
-        fusionnes_bruts = await rechercher_pr_fusionnes(input.depot, input.depuis, input.max_pr)
+        depuis = input.depuis or (execute_le - timedelta(days=1)).strftime("%Y-%m-%d")
+        fusionnes_bruts = await rechercher_pr_fusionnes(input.depot, depuis, input.max_pr)
         ouverts_bruts = await lister_pr_ouvertes(input.depot, input.max_pr)
 
         resumes: dict[int, str] = {}
@@ -445,17 +457,21 @@ class RattrapageDepotWorkflow:
             reverse=True,
         )
         recap = _formater_recap(
-            input.depot, input.depuis, execute_le.isoformat(), fusionnes, en_attente
+            input.depot, depuis, execute_le.isoformat(), fusionnes, en_attente
         )
 
         publication: Optional[PublicationSlack] = None
+        publication_erreur: Optional[str] = None
         if input.publier_slack and not input.dry_run:
-            pub = await publier_sur_slack(recap, input.slack_user_id)
-            publication = PublicationSlack(**pub)
+            try:
+                pub = await publier_sur_slack(recap, input.slack_user_id)
+                publication = PublicationSlack(**pub)
+            except Exception as exc:
+                publication_erreur = f"{type(exc).__name__}: {exc}"
 
-        return RattrapageOutput(
+        output = RecapPROutput(
             depot=input.depot,
-            depuis=input.depuis,
+            depuis=depuis,
             execute_le=execute_le.isoformat(),
             nb_fusionnes=len(fusionnes),
             nb_en_attente=len(en_attente),
@@ -463,5 +479,10 @@ class RattrapageDepotWorkflow:
             en_attente=en_attente,
             recap=recap,
             publication=publication,
+            publication_erreur=publication_erreur,
             dry_run=input.dry_run,
+        )
+        return workflows_mistralai.ChatAssistantWorkflowOutput(
+            content=[workflows_mistralai.TextOutput(text=recap)],
+            structuredContent=output.model_dump(mode="json"),
         )

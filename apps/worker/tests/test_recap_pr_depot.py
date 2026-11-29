@@ -1,4 +1,4 @@
-"""Tests du workflow rattrapage-depot, hors-ligne et sans serveur Temporal.
+"""Tests du workflow recap-pr-depot, hors-ligne et sans serveur Temporal.
 
 Le bac à sable ne peut pas télécharger le serveur de test Temporal, donc on teste :
 - l'enregistrement/découverte du workflow et son schéma d'entrée ;
@@ -15,7 +15,7 @@ import pytest
 from pydantic import ValidationError
 
 import mistralai.workflows as workflows
-from worker.workflows import rattrapage_depot as rd
+from worker.workflows import recap_pr_depot as rd
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -26,23 +26,24 @@ def _load(name: str):
 
 def test_workflow_decouvert_et_nomme():
     classes = workflows.discover_all_workflows_in_package("worker.workflows")
-    assert rd.RattrapageDepotWorkflow in classes
-    definition = workflows.get_workflow_definition(rd.RattrapageDepotWorkflow)
-    assert definition.name == "rattrapage-depot"
+    assert rd.RecapPRDepotWorkflow in classes
+    definition = workflows.get_workflow_definition(rd.RecapPRDepotWorkflow)
+    assert definition.name == "recap-pr-depot"
 
 
 def test_input_validation():
-    rd.RattrapageInput(depot="henribesnard/loto", depuis="2026-11-01")
+    rd.RecapPRInput(depot="henribesnard/loto", depuis="2026-11-01")
+    assert rd.RecapPRInput(depot="henribesnard/loto").depuis is None
     with pytest.raises(ValidationError):
-        rd.RattrapageInput(depot="pas-de-slash", depuis="2026-11-01")
+        rd.RecapPRInput(depot="pas-de-slash", depuis="2026-11-01")
     with pytest.raises(ValidationError):
-        rd.RattrapageInput(depot="a/b", depuis="01/11/2026")
+        rd.RecapPRInput(depot="a/b", depuis="01/11/2026")
     with pytest.raises(ValidationError):
-        rd.RattrapageInput(depot="a/b", depuis="2026-13-40")
+        rd.RecapPRInput(depot="a/b", depuis="2026-13-40")
     with pytest.raises(ValidationError):
-        rd.RattrapageInput(depot="a/b", depuis="2026-11-01", max_pr=0)
+        rd.RecapPRInput(depot="a/b", depuis="2026-11-01", max_pr=0)
     with pytest.raises(ValidationError):
-        rd.RattrapageInput(depot="a/b", depuis="2026-11-01", max_pr=101)
+        rd.RecapPRInput(depot="a/b", depuis="2026-11-01", max_pr=101)
 
 
 def test_mapping_items_fusionnes():
