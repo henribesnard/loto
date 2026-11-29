@@ -123,7 +123,7 @@ Pipeline du workflow (toutes les I/O dans des activités, code déterministe) :
 `rediger_commentaire` (appel modèle Mistral via `get_mistral_client()`).
 
 ```
-apps/worker/            worker Mistral Workflows (workflow proposer-grilles + tests)
+apps/worker/            worker Mistral Workflows (workflows proposer-grilles + proposer-combines + tests)
 deploy/docker/Dockerfile.worker   image du worker (contexte de build : racine du dépôt)
 .agents/skills/capability-workflows/   skill d authoring Mistral Workflows (référence)
 ```
@@ -136,6 +136,69 @@ Dockerfile `deploy/docker/Dockerfile.worker`. Tests locaux du workflow (hors-lig
 python -m pytest apps/worker/tests -v     # worker + workflow, sans réseau ni clé API
 python -m unittest discover -s tests -t . # package lotagent
 ```
+
+## Agent Mistral : workflow `proposer-combines` (combinés sportifs)
+
+Le worker découvre aussi le workflow **`proposer-combines`**, lançable **à la demande** (AI
+Studio, `client.workflows.*`, MCP) — aucun schedule requis. Il produit des **propositions de
+combinés sportifs** lisibles par un humain ; **aucun pari réel n'est jamais placé**.
+
+> **Mise en garde statistique (intégrée au code, aux tests et aux sorties).** Aucun système ne
+> garantit une probabilité réelle > 50 % sur un combiné à côte ~5,0 : une côte combinée de 5,0
+> implique une probabilité implicite d'environ **20 %** (avant marge du bookmaker). Le workflow
+> **estime** des probabilités (modèle + statistiques) et ne filtre que sur ces estimations ; il ne
+> présente jamais une probabilité comme garantie et ne promet aucun gain. Si aucun combiné ne
+> satisfait les critères, la sortie est `aucun_combine: true` avec la raison — jamais de combiné
+> forcé. Voir [docs/methodes-sports.md](docs/methodes-sports.md).
+
+- **Entrée** (JSON, un seul paramètre modèle) :
+  `{"sports": ["football","tennis","basketball","handball","volleyball","rugby"],
+    "bookmakers": ["winamax_fr","unibet_fr"], "horizon_minutes": 60, "cote_cible": 5.0,
+    "cote_min": 4.5, "cote_max": 5.5, "nb_combines": 3, "max_legs": 4, "min_proba_leg": 0.60,
+    "min_proba_combinee": 0.50, "min_edge": 0.05, "marge_bookmaker": 0.05, "bankroll": 100.0,
+    "kelly_fraction": 0.25, "nb_matchs_max": 40, "modele": "mistral-large-latest",
+    "dry_run": true, "avec_commentaire_llm": true, "fixtures_dir": null}`
+  - `horizon_minutes` ≥ 60 : seuls les matchs dont le coup d'envoi est à ≥ horizon sont retenus ;
+  - chaque combiné est **mono-bookmaker** (`winamax_fr` ou `unibet_fr`), côte combinée dans
+    `[cote_min, cote_max]` autour de `cote_cible`, 2..`max_legs` legs, **un seul leg par match** ;
+  - filtres par leg : `proba_estimee ≥ min_proba_leg` **et** `edge = proba_estimee −
+    (1/odds)/(1−marge_bookmaker) ≥ min_edge` (détection de value, proba implicite hors marge) ;
+  - `proba_combinee = produit des proba_estimee ≥ min_proba_combinee` ; mise proposée = **Kelly
+    fractionné** `bankroll * kelly_fraction * (edge_net / (cote−1))`, bornée (jamais all-in).
+- **Sortie** : métadonnées (`execute_le`, `horizon_applique`, `nb_matchs_analyses`, `sources` avec
+  `evidence_level` par leg), `combines[]` (`bookmaker`, `legs[]` avec `market`, `selection`, `odds`,
+  `proba_estimee`, `proba_implicite`, `edge`, `confiance`, `rationale`, `evidence_level`, `source`,
+  `cote_combinee`, `esperance`, `mise_suggeree`, `kelly_fraction`), `aucun_combine` + `raison`,
+  `commentaire_llm`, et **`avertissement`** (jeu responsable, toujours présent :
+  risque de perte totale, estimations ≠ garanties, 18+, joueurs-info-service.fr — 09 74 75 13 13).
+
+Pipeline (toutes les I/O — HTTP, fichiers, LLM — dans des activités ; code déterministe,
+`workflow.now()` pour l'horloge) :
+`collecter_cotes_bookmaker` (une exécution par bookmaker, en parallèle) → `collecter_stats_sport`
+(par sport, en parallèle) → `analyser_match_agent` (LLM spécialisé par sport, par match, en
+parallèle, température ≤ 0,3, sortie structurée) → `selectionner_legs_agent` (filtres
+déterministes + dédoublonnage + tri, aucun aléatoire) → `optimiser_combines` (pur Python) →
+`valider_et_rediger` (contrôles déterministes + commentaire LLM en français).
+
+```
+apps/worker/src/worker/workflows/proposer_combines.py   workflow proposer-combines (découverte auto)
+apps/worker/src/worker/sports/                          models, markets, optimizer, sources_odds,
+                                                        sources_stats, agents
+apps/worker/tests/test_proposer_combines.py             tests hors-ligne (fixtures synthétiques)
+apps/worker/tests/fixtures/                             cotes/stats/analyses synthétiques JSON
+```
+
+**Sources de données** (voir `worker/sports/sources_odds.py` et `docs/methodes-sports.md`) :
+Winamax et Unibet France n'exposent pas d'API publique documentée pour les cotes en temps réel.
+Source canonique : **API de cotes licenciée** (ex. The Odds API, région UE) couvrant les deux
+bookmakers FR, avec table de mapping des codes (`winamax`, `unibet`) et des marchés vers le
+catalogue normalisé (`worker/sports/markets.py`) ; la clé API éventuelle se lit dans
+`ODDS_API_KEY` **dans l'activity** (jamais en dur). Alternative : scraping des pages publiques
+uniquement si conforme aux CGU/robots.txt, avec rate limiting, cache et arrêt gracieux. Le
+collecteur lit les marchés réellement offerts par le flux et les mappe vers le catalogue ; un
+marché non mappable est ignoré, jamais deviné. Statistiques par sport avec chaîne de secours et
+cache ; en dernier recours (tests), fixtures synthétiques embarquées. Si un bookmaker est
+indisponible, l'autre suffit ; si les deux le sont, la sortie indique « aucune donnée de cotes ».
 
 ## Tests
 

@@ -1,0 +1,171 @@
+{
+  "bookmaker": "winamax_fr",
+  "note": "Fixture synthétique hors-ligne. kickoff_offset_minutes est relatif au now_iso passé par le workflow.",
+  "events": [
+    {
+      "id": "evt-foot-proche",
+      "sport": "football",
+      "competition": "Ligue 1",
+      "match": "Stade de Reims - AJ Auxerre",
+      "home": "Reims",
+      "away": "Auxerre",
+      "kickoff_offset_minutes": 30,
+      "markets": [
+        {"key": "h2h", "label": "Résultat du match (1N2)", "line": null, "outcomes": [
+          {"name": "Reims", "price": 1.90}, {"name": "Match nul", "price": 3.40}, {"name": "Auxerre", "price": 3.80}
+        ]},
+        {"key": "totals", "label": "Total de buts", "line": 2.5, "outcomes": [
+          {"name": "Over 2.5", "point": 2.5, "price": 1.95}, {"name": "Under 2.5", "point": 2.5, "price": 1.85}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-foot-psg-om",
+      "sport": "football",
+      "competition": "Ligue 1",
+      "match": "PSG - OM",
+      "home": "PSG",
+      "away": "OM",
+      "kickoff_offset_minutes": 180,
+      "markets": [
+        {"key": "h2h", "label": "Résultat du match (1N2)", "line": null, "outcomes": [
+          {"name": "PSG", "price": 1.55}, {"name": "Match nul", "price": 4.20}, {"name": "OM", "price": 5.50}
+        ]},
+        {"key": "btts", "label": "Les deux équipes marquent", "line": null, "outcomes": [
+          {"name": "Oui", "price": 1.70}, {"name": "Non", "price": 2.10}
+        ]},
+        {"key": "totals", "label": "Total de buts", "line": 2.5, "outcomes": [
+          {"name": "Over 2.5", "point": 2.5, "price": 1.85}, {"name": "Under 2.5", "point": 2.5, "price": 1.95}
+        ]},
+        {"key": "exotic_custom", "label": "Pari exotique non mappable", "line": null, "outcomes": [
+          {"name": "Option A", "price": 3.00}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-foot-losc-lille",
+      "sport": "football",
+      "competition": "Ligue 1",
+      "match": "LOSC - Lille",
+      "home": "LOSC",
+      "away": "Lille",
+      "kickoff_offset_minutes": 240,
+      "markets": [
+        {"key": "h2h", "label": "Résultat du match (1N2)", "line": null, "outcomes": [
+          {"name": "LOSC", "price": 2.60}, {"name": "Match nul", "price": 3.30}, {"name": "Lille", "price": 2.70}
+        ]},
+        {"key": "totals", "label": "Total de buts", "line": 2.5, "outcomes": [
+          {"name": "Over 2.5", "point": 2.5, "price": 2.05}, {"name": "Under 2.5", "point": 2.5, "price": 1.75}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-tennis-djoko-alca",
+      "sport": "tennis",
+      "competition": "ATP Masters 1000",
+      "match": "Djokovic - Alcaraz",
+      "home": "Djokovic",
+      "away": "Alcaraz",
+      "kickoff_offset_minutes": 150,
+      "markets": [
+        {"key": "h2h", "label": "Vainqueur du match", "line": null, "outcomes": [
+          {"name": "Djokovic", "price": 2.10}, {"name": "Alcaraz", "price": 1.75}
+        ]},
+        {"key": "totals", "label": "Total de jeux", "line": 22.5, "outcomes": [
+          {"name": "Over 22.5", "point": 22.5, "price": 1.90}, {"name": "Under 22.5", "point": 22.5, "price": 1.90}
+        ]},
+        {"key": "tie_break", "label": "Tie-break dans le match", "line": null, "outcomes": [
+          {"name": "Oui", "price": 1.85}, {"name": "Non", "price": 1.95}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-tennis-sinner-zverev",
+      "sport": "tennis",
+      "competition": "ATP 500",
+      "match": "Sinner - Zverev",
+      "home": "Sinner",
+      "away": "Zverev",
+      "kickoff_offset_minutes": 200,
+      "markets": [
+        {"key": "h2h", "label": "Vainqueur du match", "line": null, "outcomes": [
+          {"name": "Sinner", "price": 1.65}, {"name": "Zverev", "price": 2.25}
+        ]},
+        {"key": "spreads", "label": "Handicap de jeux", "line": -5.5, "outcomes": [
+          {"name": "Sinner -5.5", "point": -5.5, "price": 1.90}, {"name": "Zverev +5.5", "point": -5.5, "price": 1.90}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-basket-lal-ny",
+      "sport": "basketball",
+      "competition": "NBA",
+      "match": "Lakers - Knicks",
+      "home": "Lakers",
+      "away": "Knicks",
+      "kickoff_offset_minutes": 300,
+      "markets": [
+        {"key": "h2h", "label": "Vainqueur (prolongations incluses)", "line": null, "outcomes": [
+          {"name": "Lakers", "price": 1.80}, {"name": "Knicks", "price": 2.00}
+        ]},
+        {"key": "totals", "label": "Total de points", "line": 220.5, "outcomes": [
+          {"name": "Over 220.5", "point": 220.5, "price": 1.91}, {"name": "Under 220.5", "point": 220.5, "price": 1.89}
+        ]},
+        {"key": "points_joueur", "label": "Points d'un joueur", "line": 25.5, "outcomes": [
+          {"name": "Over 25.5 - L. James", "point": 25.5, "price": 1.88}, {"name": "Under 25.5 - L. James", "point": 25.5, "price": 1.92}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-handball-psg-nantes",
+      "sport": "handball",
+      "competition": "Lidl Starligue",
+      "match": "PSG - Nantes",
+      "home": "PSG",
+      "away": "Nantes",
+      "kickoff_offset_minutes": 120,
+      "markets": [
+        {"key": "h2h", "label": "Match - 1N2", "line": null, "outcomes": [
+          {"name": "PSG", "price": 1.45}, {"name": "Match nul", "price": 6.00}, {"name": "Nantes", "price": 7.50}
+        ]},
+        {"key": "totals", "label": "Total de buts", "line": 55.5, "outcomes": [
+          {"name": "Over 55.5", "point": 55.5, "price": 1.85}, {"name": "Under 55.5", "point": 55.5, "price": 1.95}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-volley-paris-tours",
+      "sport": "volleyball",
+      "competition": "Ligue A",
+      "match": "Paris - Tours",
+      "home": "Paris",
+      "away": "Tours",
+      "kickoff_offset_minutes": 360,
+      "markets": [
+        {"key": "h2h", "label": "Vainqueur du match", "line": null, "outcomes": [
+          {"name": "Paris", "price": 1.60}, {"name": "Tours", "price": 2.30}
+        ]},
+        {"key": "totals", "label": "Total de sets", "line": 3.5, "outcomes": [
+          {"name": "Over 3.5", "point": 3.5, "price": 2.10}, {"name": "Under 3.5", "point": 3.5, "price": 1.80}
+        ]}
+      ]
+    },
+    {
+      "id": "evt-rugby-toulouse-racing",
+      "sport": "rugby",
+      "competition": "Top 14",
+      "match": "Toulouse - Racing 92",
+      "home": "Toulouse",
+      "away": "Racing 92",
+      "kickoff_offset_minutes": 420,
+      "markets": [
+        {"key": "h2h", "label": "Résultat du match (1N2)", "line": null, "outcomes": [
+          {"name": "Toulouse", "price": 1.50}, {"name": "Match nul", "price": 4.50}, {"name": "Racing 92", "price": 6.00}
+        ]},
+        {"key": "totals", "label": "Total de points", "line": 25.5, "outcomes": [
+          {"name": "Over 25.5", "point": 25.5, "price": 1.80}, {"name": "Under 25.5", "point": 25.5, "price": 2.00}
+        ]}
+      ]
+    }
+  ]
+}

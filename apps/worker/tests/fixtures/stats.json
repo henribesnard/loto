@@ -1,0 +1,87 @@
+{
+  "football": {
+    "evt-foot-proche": {
+      "evidence_level": "low",
+      "sources": ["fixture:stats.json#football"],
+      "forme_domicile": null,
+      "forme_exterieur": null
+    },
+    "evt-foot-psg-om": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#football", "fixture:sous-statsxg"],
+      "forme_domicile": "V,V,V,V,N",
+      "forme_exterieur": "V,N,D,V,V",
+      "xg_domicile_recent": 2.1,
+      "xg_exterieur_recent": 1.2,
+      "confrontations_directes": "3V-1N-1D sur les 5 derniers PSG-OM",
+      "absences": ["OM: défenseur central suspendu"],
+      "motivation_enjeu": "match de championnat, enjeu moyen"
+    },
+    "evt-foot-losc-lille": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#football"],
+      "forme_domicile": "V,D,V,N,V",
+      "forme_exterieur": "N,V,V,D,V",
+      "confrontations_directes": "2V-2N-1D sur les 5 derniers",
+      "blessures": ["Lille: ailier indisponible"]
+    }
+  },
+  "tennis": {
+    "evt-tennis-djoko-alca": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#tennis"],
+      "surface": "dur extérieur",
+      "classement_domicile": 5,
+      "classement_exterieur": 3,
+      "forme_domicile": "V,V,V,D,V",
+      "forme_exterieur": "V,V,D,V,V",
+      "confrontations_directes": "Alcaraz mène 3-2 sur dur",
+      "fatigue_voyage": "Djokovic a joué 3 matchs en 5 jours"
+    },
+    "evt-tennis-sinner-zverev": {
+      "evidence_level": "medium",
+      "sources": ["fixture:stats.json#tennis"],
+      "surface": "dur intérieur",
+      "classement_domicile": 1,
+      "classement_exterieur": 4,
+      "forme_domicile": "V,V,V,V,V"
+    }
+  },
+  "basketball": {
+    "evt-basket-lal-ny": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#basketball"],
+      "forme_domicile": "V,D,V,V,N",
+      "forme_exterieur": "V,V,D,V,V",
+      "confrontations_directes": "Knicks a gagné 3 des 5 derniers",
+      "blessures": ["Lakers: meneur remplaçant"]
+    }
+  },
+  "handball": {
+    "evt-handball-psg-nantes": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#handball"],
+      "forme_domicile": "V,V,V,V,V",
+      "forme_exterieur": "D,N,V,D,V",
+      "confrontations_directes": "PSG a gagné les 4 derniers PSG-Nantes"
+    }
+  },
+  "volleyball": {
+    "evt-volley-paris-tours": {
+      "evidence_level": "medium",
+      "sources": ["fixture:stats.json#volleyball"],
+      "forme_domicile": "V,V,D,V",
+      "forme_exterieur": "V,N,V,D"
+    }
+  },
+  "rugby": {
+    "evt-rugby-toulouse-racing": {
+      "evidence_level": "high",
+      "sources": ["fixture:stats.json#rugby"],
+      "forme_domicile": "V,V,V,D,V",
+      "forme_exterieur": "V,D,N,V,D",
+      "confrontations_directes": "Toulouse a gagné 4 des 5 derniers",
+      "motivation_enjeu": "derby, enjeu élevé"
+    }
+  }
+}
