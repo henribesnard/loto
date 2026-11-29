@@ -28,6 +28,7 @@ from worker.sports.optimizer import optimiser_combines
 from worker.sports.sources_odds import collecter_cotes_bookmaker
 from worker.sports.sources_stats import collecter_stats_sport
 from worker.workflows import proposer_combines as pc
+from worker.workflows import proposer_combines_vibe as pcv
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = "2026-03-01T12:00:00+00:00"
@@ -194,6 +195,34 @@ def test_workflow_decouvert_et_nomme():
     assert pc.ProposerCombinesWorkflow in classes
     definition = workflows.get_workflow_definition(pc.ProposerCombinesWorkflow)
     assert definition.name == "proposer-combines"
+
+
+def test_workflow_vibe_decouvert_et_resume():
+    classes = workflows.discover_all_workflows_in_package("worker.workflows")
+    assert pcv.ProposerCombinesVibeWorkflow in classes
+    definition = workflows.get_workflow_definition(pcv.ProposerCombinesVibeWorkflow)
+    assert definition.name == "proposer-combines-vibe"
+    # le résumé conversationnel inclut toujours l'avertissement jeu responsable
+    p = _pipeline()
+    out = ProposerCombinesOutput(
+        execute_le=NOW,
+        horizon_applique=60,
+        nb_matchs_analyses=len(p["analyses"]),
+        sources=["fixture"],
+        combines=[pc._combine_from_dict(c) for c in p["final"]["combines"]],
+        aucun_combine=False,
+        raison=None,
+        commentaire_llm=None,
+        avertissement=AVERTISSEMENT,
+        dry_run=True,
+    )
+    texte = pcv._resume_en_francais(out)
+    assert "combiné" in texte
+    assert "joueurs-info-service.fr" in texte
+    out_vide = out.model_copy(update={"combines": [], "aucun_combine": True, "raison": "aucune donnée de cotes"})
+    texte_vide = pcv._resume_en_francais(out_vide)
+    assert "Aucun combiné recommandé" in texte_vide
+    assert "joueurs-info-service.fr" in texte_vide
 
 
 # ---------------------------------------------------------------- entrée
