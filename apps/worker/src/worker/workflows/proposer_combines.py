@@ -183,7 +183,7 @@ class ProposerCombinesWorkflow:
             if a.get("candidats"):
                 continue
             for row in item.get("cotes") or []:
-                p = proba_implicite(float(row["odds"]), input.marge_bookmaker)
+                p = min(1.0, max(0.0, proba_implicite(float(row["odds"]), input.marge_bookmaker)))
                 candidats.append(
                     {
                         "sport": row["sport"],
