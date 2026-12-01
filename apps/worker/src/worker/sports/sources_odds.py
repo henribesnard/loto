@@ -4,11 +4,14 @@ Faisabilité (documentée, voir README §« Workflow proposer-combines » et doc
 il n'existe pas d'API publique officielle et documentée de Winamax ni d'Unibet France pour les
 cotes en temps réel.
 
-(a) **Source canonique** : API de cotes licenciée (ex. The Odds API, région `eu`) couvrant les
-    bookmakers FR, avec table de mapping des codes bookmaker (`BOOKMAKER_ODDS_API_KEY`) et des
+(a) **Source prioritaire, gratuite et sans clé** : scraping des offres PUBLIQUES des sites des
+    bookmakers eux-mêmes (`worker.sports.sources_public`) — pages Winamax avec état `PRELOADED_STATE`
+    embarqué, API publique Kambi qui alimente unibet.fr (cotes en millièmes). Rate limiting strict,
+    plafond de matchs, cache disque, arrêt gracieux si un site bloque.
+(b) **Repli payant** : API de cotes licenciée (ex. The Odds API, région `eu`) si `ODDS_API_KEY` est
+    présent, avec table de mapping des codes bookmaker (`BOOKMAKER_ODDS_API_KEY`) et des
     marchés vers les labels FR du catalogue (`worker.sports.markets`, alias "odds_api").
-(b) **Alternative** : scraping des pages publiques des deux sites, uniquement si conforme à leurs
-    CGU/robots.txt, avec rate limiting strict, cache et arrêt gracieux — non activé par défaut ici.
+(c) **Dernier repli** : cache disque sous `data/sports/odds/`.
 
 Jamais de credential en dur : une éventuelle clé API se lit dans la variable d'environnement
 `ODDS_API_KEY` **à l'intérieur de l'activity** (ou via secrets runtime du workflow / connecteur
@@ -33,6 +36,7 @@ import mistralai.workflows as workflows
 
 from worker.sports.markets import normalize_market, parse_outcome
 from worker.sports.optimizer import _parse_iso
+from worker.sports.sources_public import fetch_public_bookmaker
 
 ODDS_API_BASE = "https://api.the-odds-api.com/v4"
 
@@ -240,11 +244,22 @@ async def collecter_cotes_bookmaker(payload: dict) -> dict:
         for sport in sports:
             events = None
             source = ""
-            if api_key:
+            # (1) source publique gratuite (sites des bookmakers), prioritaire
+            if bookmaker in ("winamax_fr", "unibet_fr"):
+                try:
+                    events = await fetch_public_bookmaker(bookmaker, sport)
+                except Exception:
+                    events = None  # dégradation gracieuse : on essaie la suite
+                if events:
+                    _write_cache(data_dir, bookmaker, sport, events)
+                    source = f"public:{bookmaker}:{sport}"
+            # (2) API de cotes licenciée si une clé est disponible
+            if events is None and api_key:
                 events = await _fetch_odds_api(sport, bookmaker, api_key)
                 if events is not None:
                     _write_cache(data_dir, bookmaker, sport, events)
                     source = f"odds-api:{sport}"
+            # (3) cache disque
             if events is None:
                 events = _read_cache_latest(data_dir, bookmaker, sport)
                 if events is not None:
@@ -257,7 +272,7 @@ async def collecter_cotes_bookmaker(payload: dict) -> dict:
             if source:
                 sources.append(source)
         if not sources:
-            note = "bookmaker indisponible (ni API de cotes licenciée ni cache)"
+            note = "bookmaker indisponible (ni site public ni API de cotes licenciée ni cache)"
 
     # filtre horizon : coup d'envoi >= now + horizon_minutes (horizon_iso calculé par le workflow)
     if horizon_iso:

@@ -192,11 +192,21 @@ déterministes + dédoublonnage + tri, aucun aléatoire) → `optimiser_combines
 
 ```
 apps/worker/src/worker/workflows/proposer_combines.py   workflow proposer-combines (découverte auto)
+apps/worker/src/worker/workflows/proposer_combines_vibe.py  wrapper conversationnel proposer-combines-vibe
+                                                        (sortie ChatAssistantWorkflowOutput : appelable dans
+                                                        Vibe Work comme assistant, appelle proposer-combines)
 apps/worker/src/worker/sports/                          models, markets, optimizer, sources_odds,
                                                         sources_stats, agents
 apps/worker/tests/test_proposer_combines.py             tests hors-ligne (fixtures synthétiques)
 apps/worker/tests/fixtures/                             cotes/stats/analyses synthétiques JSON
 ```
+
+**Appel depuis Vibe Work** : le workflow **`proposer-combines-vibe`** renvoie un
+`ChatAssistantWorkflowOutput` (résumé en français + `structuredContent` complet + avertissement) :
+il est ainsi publiable/appelable comme assistant dans Vibe Work et exécute `proposer-combines` en
+workflow enfant sur le même déploiement. Une fois le déploiement managé à jour (voir note
+« Visibilité » ci-dessus), les deux workflows apparaissent dans Studio → Workflows → Liste et le
+wrapper est disponible dans Vibe Work.
 
 **Sources de données** (voir `worker/sports/sources_odds.py` et `docs/methodes-sports.md`) :
 Winamax et Unibet France n'exposent pas d'API publique documentée pour les cotes en temps réel.
