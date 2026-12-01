@@ -558,6 +558,43 @@ def test_math_proba_implicite_et_edge():
     assert abs(optimizer.edge_leg(0.30, 5.0, 0.05) - (0.30 - 0.2105)) < 0.001
 
 
+def test_proba_implicite_bornee_pour_petites_cotes():
+    # Régression : cote ~1.01 avec marge 5 % donnait proba_implicite = 1.042 > 1,
+    # ce qui faisait échouer la validation Pydantic de Leg/Combine (le=1) dans le workflow.
+    assert optimizer.proba_implicite(1.01, 0.05) == 1.0
+    assert optimizer.proba_implicite(1.0, 0.05) == 1.0
+    assert optimizer.proba_implicite(0.0, 0.05) == 1.0
+    for cote in (1.01, 1.05, 1.2, 2.0, 5.0, 10.0):
+        assert 0.0 <= optimizer.proba_implicite(cote, 0.05) <= 1.0
+    # un leg à très petite cote filtré (min_edge négatif) doit rester convertible en Leg valide
+    candidat = {
+        "sport": "volleyball",
+        "competition": "Bundesliga",
+        "match": "A - B",
+        "match_id": "unibet-1",
+        "kickoff": HORIZON_ISO,
+        "bookmaker": "unibet_fr",
+        "market": "volleyball.match_winner",
+        "selection": "2",
+        "line": None,
+        "odds": 1.01,
+        "proba_estimee": 1.0,
+        "confiance": 0.3,
+        "rationale": "fallback proba implicite du marché",
+        "evidence_level": "low",
+        "insufficient_data": False,
+        "source": "implicite",
+    }
+    filtres = optimizer.filtrer_legs([candidat], NOW, 60, 0.5, -0.2, 0.05, min_evidence="low")
+    assert len(filtres) == 1
+    leg_obj = pc._leg_from_dict(filtres[0])  # ne doit pas lever ValidationError
+    assert 0.0 <= leg_obj.proba_implicite <= 1.0
+    assert 0.0 <= leg_obj.proba_estimee <= 1.0
+    # la ligne `sources` du workflow repose sur l'accès attribut des modèles Combine/Leg
+    combines_out = [pc._combine_from_dict(c) for c in _pipeline()["final"]["combines"]]
+    assert sorted({leg.source for c in combines_out for leg in c.legs})
+
+
 # ---------------------------------------------------------------- sortie complète
 
 

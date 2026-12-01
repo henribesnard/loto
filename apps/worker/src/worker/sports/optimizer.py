@@ -41,7 +41,12 @@ def horizon_atteint(kickoff_iso: str, now_iso: str, horizon_minutes: int) -> boo
 
 def proba_implicite(odds: float, marge: float) -> float:
     """Probabilité implicite d'une côte, hors marge estimée du bookmaker."""
-    return (1.0 / odds) / (1.0 - marge)
+    if odds <= 0:
+        return 1.0
+    # Bornée à [0, 1] : c'est une probabilité. Pour les très petites cotes
+    # (ex. 1.01 avec marge 5 %), (1/odds)/(1-marge) dépasserait 1 (~1.042),
+    # ce qui ferait échouer la validation Pydantic de Leg/Combine (le=1).
+    return min(1.0, max(0.0, (1.0 / odds) / (1.0 - marge)))
 
 
 def edge_leg(proba_estimee: float, odds: float, marge: float) -> float:

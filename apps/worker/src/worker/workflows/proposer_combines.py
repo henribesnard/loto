@@ -269,7 +269,7 @@ class ProposerCombinesWorkflow:
         sources = sorted(
             set(odds_sources)
             | set(stats_sources)
-            | {l["source"] for c in combines_out for l in c["legs"]}
+            | {l.source for c in combines_out for l in c.legs}
         )
         aucun_combine = not combines_out
         raison = final.get("raison") if aucun_combine else None
