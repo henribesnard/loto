@@ -29,7 +29,7 @@ from worker.sports.models import (
     ProposerCombinesInput,
     ProposerCombinesOutput,
 )
-from worker.sports.optimizer import optimiser_combines
+from worker.sports.optimizer import optimiser_combines, proba_implicite
 from worker.sports.sources_odds import collecter_cotes_bookmaker
 from worker.sports.sources_stats import collecter_stats_sport
 
@@ -170,6 +170,40 @@ class ProposerCombinesWorkflow:
             or []
         )
         candidats = [c for a in analyses for c in a.get("candidats", [])]
+
+        # Fallback déterministe : si l'analyse LLM n'a produit aucun candidat pour un match
+        # (stats insuffisantes -> l'agent refuse d'estimer), on synthétise des candidats depuis
+        # les cotes elles-mêmes avec la proba implicite du marché (consensus bookmaker, hors
+        # marge), evidence_level="low" — les filtres (min_proba_leg, min_edge, min_evidence)
+        # s'appliquent ensuite normalement.
+        analyses_by_match = {a.get("match_id"): a for a in analyses}
+        for item in match_items:
+            mid = item["match"]["match_id"]
+            a = analyses_by_match.get(mid) or {}
+            if a.get("candidats"):
+                continue
+            for row in item.get("cotes") or []:
+                p = proba_implicite(float(row["odds"]), input.marge_bookmaker)
+                candidats.append(
+                    {
+                        "sport": row["sport"],
+                        "competition": row["competition"],
+                        "match": row["match"],
+                        "match_id": mid,
+                        "kickoff": row["kickoff"],
+                        "bookmaker": row["bookmaker"],
+                        "market": row["market"],
+                        "selection": row["selection"],
+                        "line": row.get("line"),
+                        "odds": row["odds"],
+                        "proba_estimee": p,
+                        "confiance": 0.3,
+                        "rationale": "fallback proba implicite du marché (stats insuffisantes pour l'agent LLM)",
+                        "evidence_level": "low",
+                        "insufficient_data": False,
+                        "source": "implicite",
+                    }
+                )
 
         params = {
             "now_iso": now_iso,
