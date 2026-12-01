@@ -267,6 +267,7 @@ async def selectionner_legs_agent(payload: dict) -> dict:
         min_proba_leg=float(params["min_proba_leg"]),
         min_edge=float(params["min_edge"]),
         marge=float(params["marge_bookmaker"]),
+        min_evidence=str(params.get("min_evidence", "medium")),
     )
     note = f"filtres déterministes: {len(candidats)} candidats -> {len(legs)} legs"
 

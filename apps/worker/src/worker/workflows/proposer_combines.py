@@ -182,6 +182,7 @@ class ProposerCombinesWorkflow:
             "min_proba_leg": input.min_proba_leg,
             "min_proba_combinee": input.min_proba_combinee,
             "min_edge": input.min_edge,
+            "min_evidence": input.min_evidence,
             "marge_bookmaker": input.marge_bookmaker,
             "bankroll": input.bankroll,
             "kelly_fraction": input.kelly_fraction,
@@ -212,7 +213,7 @@ class ProposerCombinesWorkflow:
             raison_si_vide = (
                 "aucun leg ne satisfait les filtres (horizon >= "
                 f"{input.horizon_minutes} min, min_proba_leg={input.min_proba_leg}, "
-                f"min_edge={input.min_edge}, evidence_level >= medium)"
+                f"min_edge={input.min_edge}, evidence_level >= {input.min_evidence})"
             )
         else:
             raison_si_vide = (

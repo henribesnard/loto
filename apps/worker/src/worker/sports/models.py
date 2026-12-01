@@ -44,7 +44,8 @@ class ProposerCombinesInput(BaseModel):
     max_legs: int = Field(default=4, ge=2, le=8)
     min_proba_leg: float = Field(default=0.60, ge=0.5, le=0.95)
     min_proba_combinee: float = Field(default=0.50, ge=0.0, le=1.0)
-    min_edge: float = Field(default=0.05, ge=0.0, le=1.0)
+    min_edge: float = Field(default=0.05, ge=-1.0, le=1.0)
+    min_evidence: str = Field(default="medium", description="niveau de preuve mini des legs : low | medium | high")
     marge_bookmaker: float = Field(default=0.05, ge=0.0, lt=0.5)
     bankroll: float = Field(default=100.0, gt=0)
     kelly_fraction: float = Field(default=0.25, gt=0.0, le=1.0)
@@ -67,6 +68,8 @@ class ProposerCombinesInput(BaseModel):
             raise ValueError("sports ne peut pas être vide")
         if not self.bookmakers:
             raise ValueError("bookmakers ne peut pas être vide")
+        if self.min_evidence not in ("low", "medium", "high"):
+            raise ValueError("min_evidence doit être low, medium ou high")
         return self
 
 

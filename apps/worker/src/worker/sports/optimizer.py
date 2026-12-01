@@ -53,6 +53,9 @@ def _leg_key(leg: dict) -> tuple:
     return (leg["match"], leg["market"], leg["selection"])
 
 
+_EVIDENCE_RANK = {"low": 1, "medium": 2, "high": 3}
+
+
 def filtrer_legs(
     candidats: list[dict],
     now_iso: str,
@@ -60,13 +63,15 @@ def filtrer_legs(
     min_proba_leg: float,
     min_edge: float,
     marge: float,
+    min_evidence: str = "medium",
 ) -> list[dict]:
     """Filtres déterministes sur les legs candidats (horizon, proba, edge, evidence)."""
+    min_rank = _EVIDENCE_RANK.get(min_evidence, 2)
     out: list[dict] = []
     for c in candidats:
         if c.get("insufficient_data"):
             continue
-        if c.get("evidence_level") not in ("medium", "high"):
+        if _EVIDENCE_RANK.get(str(c.get("evidence_level")), 0) < min_rank:
             continue
         if not horizon_atteint(c["kickoff"], now_iso, horizon_minutes):
             continue
@@ -109,9 +114,12 @@ def selectionner_legs(
     min_proba_leg: float,
     min_edge: float,
     marge: float,
+    min_evidence: str = "medium",
 ) -> list[dict]:
     """Filtre + dédoublonne + trie les legs candidats (déterministe, sans aléatoire)."""
-    return trier_legs(dedup_legs(filtrer_legs(candidats, now_iso, horizon_minutes, min_proba_leg, min_edge, marge)))
+    return trier_legs(
+        dedup_legs(filtrer_legs(candidats, now_iso, horizon_minutes, min_proba_leg, min_edge, marge, min_evidence))
+    )
 
 
 def mise_kelly(bankroll: float, kelly_fraction: float, proba_estimee: float, cote: float, marge: float) -> float:
@@ -273,7 +281,8 @@ def valider_combine(combo: dict, params: dict, now_iso: str, horizon_minutes: in
             violations.append(f"leg {l['selection']} edge < min_edge")
         if not str(l.get("rationale", "")).strip():
             violations.append(f"leg {l['selection']} sans rationale")
-        if l.get("evidence_level") not in ("medium", "high"):
+        min_rank = _EVIDENCE_RANK.get(str(params.get("min_evidence", "medium")), 2)
+        if _EVIDENCE_RANK.get(str(l.get("evidence_level")), 0) < min_rank:
             violations.append(f"leg {l['selection']} evidence_level insuffisant")
     cote = float(combo["cote_combinee"])
     if not (params["cote_min"] <= cote <= params["cote_max"]):
