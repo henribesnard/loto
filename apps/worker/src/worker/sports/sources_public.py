@@ -45,12 +45,16 @@ WINAMAX_SPORT_KEYWORDS = {
     "rugby": ["rugby"],
 }
 
-KAMBI_DOMAINS = [
-    "https://eu-offering-api.kambicdn.com",
-    "https://eu-offering-api.kambicdn.net",
-    "https://eu-offering.kambicdn.org",
+# Combo vérifié (projets publics 2026) : domaine .com (CloudFront, sans détection de bot),
+# marque ubbe (ubfr renvoie 400), params lang/market BE ou FR, chemins listView simples.
+KAMBI_DOMAINS = ["https://eu-offering-api.kambicdn.com"]
+KAMBI_BRANDS = ["ubbe", "ubfr"]
+KAMBI_PARAM_SETS = [
+    {"lang": "fr_BE", "market": "BE"},
+    {"lang": "fr_FR", "market": "FR"},
+    {"lang": "fr_FR", "market": "FR", "client_id": "2", "channel_id": "1", "useCombined": "true"},
+    {"lang": "en_US", "market": "FR", "client_id": "2", "channel_id": "1"},
 ]
-KAMBI_BRANDS = ["ubfr", "ubbe", "ubdk"]  # ubfr = Unibet FR ; ubbe/ubdk en secours si 400
 KAMBI_SPORT_PATHS = {
     "football": ["football"],
     "tennis": ["tennis"],
@@ -59,6 +63,7 @@ KAMBI_SPORT_PATHS = {
     "volleyball": ["volleyball"],
     "rugby": ["rugby_union", "rugby"],
 }
+KAMBI_LISTVIEW_PATHS = ["listView/{sport}.json", "listView/{sport}/all/all/all.json", "listView/{sport}/all/all/matches.json"]
 
 MAX_MATCHES_PER_SPORT = 25  # plafond de pages de matchs par sport (rate limiting)
 
@@ -410,12 +415,17 @@ async def _get_text(client, url: str) -> Optional[str]:
 
 
 async def fetch_winamax_public(sport: str, max_matches: int = MAX_MATCHES_PER_SPORT) -> Optional[list]:
-    """Cotes publiques winamax.fr pour un sport (page hub -> pages sport -> pages match)."""
+    """Cotes publiques winamax.fr pour un sport (pages SSR avec PRELOADED_STATE embarqué).
+
+    Note : winamax.fr géo-bloque les IP non françaises et filtre l'empreinte TLS Python
+    (Cloudflare) ; depuis un egress cloud non FR, les requêtes échouent -> None (dégradation
+    gracieuse, l'autre bookmaker suffit).
+    """
     import asyncio
 
     import httpx
 
-    async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
         hub_html = await _get_text(client, f"{WINAMAX_BASE}/sports")
         sport_ids = dict(WINAMAX_SPORT_IDS)
         if hub_html:
@@ -424,20 +434,22 @@ async def fetch_winamax_public(sport: str, max_matches: int = MAX_MATCHES_PER_SP
                 sport_ids.update(winamax_sport_ids_from_hub(hub_state))
         sport_id = sport_ids.get(sport)
         if sport_id is None:
+            logger.warning("winamax: pas d'id de sport pour %s", sport)
             return None
         sport_html = await _get_text(client, f"{WINAMAX_BASE}/sports/{sport_id}")
         if not sport_html:
             return None
         state = parse_preloaded_state(sport_html)
         if not state:
+            logger.warning("winamax: PRELOADED_STATE illisible sur /sports/%s", sport_id)
             return None
         events = winamax_events_from_sport_page(state, sport, max_matches=max_matches)
-        # complète chaque match avec sa page dédiée (toutes les mises) — plafond global
+        logger.info("winamax: %d match(s) prematch sur /sports/%s", len(events), sport_id)
         out: list[dict] = []
         for ev in events:
             mid = str(ev.get("id") or "").replace("winamax-", "")
             if mid:
-                await asyncio.sleep(0.3)  # rate limiting doux entre pages
+                await asyncio.sleep(0.3)
                 match_html = await _get_text(client, f"{WINAMAX_BASE}/match/{mid}")
                 if match_html:
                     mstate = parse_preloaded_state(match_html)
@@ -451,43 +463,43 @@ async def fetch_winamax_public(sport: str, max_matches: int = MAX_MATCHES_PER_SP
 
 
 async def fetch_unibet_public(sport: str, max_matches: int = MAX_MATCHES_PER_SPORT) -> Optional[list]:
-    """Cotes publiques unibet.fr (API Kambi) pour un sport : listView + betoffer par événement."""
+    """Cotes publiques unibet.fr via l'API publique Kambi (GET JSON sans jeton ni cookie).
+
+    Essaie une matrice (domaine x marque x params x chemins listView) et s'arrête au premier
+    flux valide, puis détaille les mises de chaque événement via betoffer/event/{id}.json.
+    """
     import asyncio
 
     import httpx
 
     paths = KAMBI_SPORT_PATHS.get(sport) or [sport]
-    async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
         for domain in KAMBI_DOMAINS:
             for brand in KAMBI_BRANDS:
-                for path in paths:
-                    url = f"{domain}/offering/v2018/{brand}/listView/{path}/all/all/matches.json"
-                    params = {
-                        "lang": "fr_FR",
-                        "market": "FR",
-                        "client_id": 2,
-                        "channel_id": 1,
-                        "useCombined": "true",
-                        "includeParticipants": "true",
-                    }
-                    payload = await _get_json(client, url, params)
-                    if payload is None:
-                        continue
-                    events = kambi_events_from_listview(payload, sport, max_matches=max_matches)
-                    if not events:
-                        continue
-                    # détaille les mises de chaque événement (plafond global)
-                    out: list[dict] = []
-                    for meta in events:
-                        eid = str(meta.get("id") or "").replace("unibet-", "")
-                        if eid and eid != "None":
-                            await asyncio.sleep(0.3)
-                            bo_url = f"{domain}/offering/v2018/{brand}/betoffer/event/{eid}.json"
-                            bo = await _get_json(client, bo_url, params)
-                            if bo:
-                                meta = kambi_event_from_betoffers(bo, sport, meta)
-                        out.append(meta)
-                    return out or None
+                for params in KAMBI_PARAM_SETS:
+                    for sport_path in paths:
+                        for lv in KAMBI_LISTVIEW_PATHS:
+                            url = f"{domain}/offering/v2018/{brand}/{lv.format(sport=sport_path)}"
+                            payload = await _get_json(client, url, params)
+                            if payload is None:
+                                continue
+                            events = kambi_events_from_listview(payload, sport, max_matches=max_matches)
+                            if not events:
+                                continue
+                            logger.info(
+                                "unibet/kambi: %d événement(s) via %s params=%s", len(events), url, params
+                            )
+                            out: list[dict] = []
+                            for meta in events:
+                                eid = str(meta.get("id") or "").replace("unibet-", "")
+                                if eid and eid != "None":
+                                    await asyncio.sleep(0.3)
+                                    bo_url = f"{domain}/offering/v2018/{brand}/betoffer/event/{eid}.json"
+                                    bo = await _get_json(client, bo_url, params)
+                                    if bo:
+                                        meta = kambi_event_from_betoffers(bo, sport, meta)
+                                out.append(meta)
+                            return out or None
     return None
 
 
