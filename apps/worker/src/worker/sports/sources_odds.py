@@ -122,9 +122,9 @@ def _rows_from_event(event: dict, bookmaker: str, sport: str, now_iso: Optional[
             price = outcome.get("price")
             line = market.get("line", outcome.get("point"))
             parsed = parse_outcome(mdef, name, line, home, away)
-            if parsed is None:
+            if parsed is None or parsed[0] is None:
                 ignored += 1
-                continue
+                continue  # sélection non mappable (ex. "Nul" sur un marché 2-way) : ignorée
             selection, sel_line = parsed
             try:
                 odds = float(price)

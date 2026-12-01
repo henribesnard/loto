@@ -185,3 +185,22 @@ def test_kambi_odds_conversion():
     assert sp._kambi_odds_to_float(1.85) == 1.85  # déjà décimal
     assert sp._kambi_odds_to_float(-5) is None
     assert sp._kambi_odds_to_float(None) is None
+
+
+def test_outcome_nul_sur_marche_2way_ignore_sans_crash():
+    """Régression : un outcome « Nul » sur un marché 2-way (moneyline2) ne doit pas faire planter le tri."""
+    ev = {
+        "id": "unibet-1", "home": "A", "away": "B", "kickoff": "2026-12-01T20:00:00Z",
+        "competition": "Test", "match": "A - B",
+        "markets": [{
+            "key": "Match", "label": "Match",
+            "outcomes": [
+                {"name": "A", "price": 1.5}, {"name": "Nul", "price": 3.0}, {"name": "B", "price": 4.0},
+            ],
+        }],
+    }
+    rows, ignored = _rows_from_event(ev, "unibet_fr", "basketball", None)
+    assert {r["selection"] for r in rows} == {"1", "2"}
+    assert ignored == 1
+    from worker.sports.sources_odds import _dedup_rows
+    assert len(_dedup_rows(rows)) == 2  # le tri ne plante pas
