@@ -63,7 +63,7 @@ KAMBI_SPORT_PATHS = {
     "volleyball": ["volleyball"],
     "rugby": ["rugby_union", "rugby"],
 }
-KAMBI_LISTVIEW_PATHS = ["listView/{sport}.json", "listView/{sport}/all/all/all.json", "listView/{sport}/all/all/matches.json"]
+KAMBI_LISTVIEW_PATHS = ["listView/{sport}/all/all/all.json", "listView/{sport}/all/all/matches.json", "listView/{sport}.json"]
 
 MAX_MATCHES_PER_SPORT = 25  # plafond de pages de matchs par sport (rate limiting)
 
@@ -302,26 +302,34 @@ def _kambi_odds_to_float(raw) -> Optional[float]:
 def _kambi_event_meta(item: dict) -> dict:
     ev = item.get("event") or {}
     name = str(ev.get("name") or "")
-    home, away = "", ""
+    home = str(ev.get("homeName") or "")
+    away = str(ev.get("awayName") or "")
     parts = ev.get("participants") or []
     for p in parts:
         if not isinstance(p, dict):
             continue
         role = str(p.get("role") or "").upper()
-        if role == "HOME":
+        if role == "HOME" and not home:
             home = str(p.get("name") or "")
-        elif role == "AWAY":
+        elif role == "AWAY" and not away:
             away = str(p.get("name") or "")
-    if not home and not away and " - " in name:
-        home, away = name.split(" - ", 1)
+    if not home and not away:
+        delim = str(ev.get("nameDelimiter") or " - ")
+        if delim in name:
+            home, away = name.split(delim, 1)
     start = str(ev.get("start") or "")
+    path = ev.get("path") or item.get("path") or []
+    competition = ""
+    if isinstance(path, list) and path:
+        last = path[-1]
+        competition = str(last.get("name") or "") if isinstance(last, dict) else ""
     return {
         "id": f"unibet-{ev.get('id')}",
         "home": home,
         "away": away,
-        "match": name or f"{home} - {away}",
+        "match": name or f"{home}{str(ev.get('nameDelimiter') or ' - ')}{away}",
         "kickoff": start,
-        "competition": str((item.get("path") or [{}])[-1].get("name", "")) if item.get("path") else "",
+        "competition": competition,
     }
 
 
