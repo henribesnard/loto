@@ -208,17 +208,20 @@ workflow enfant sur le même déploiement. Une fois le déploiement managé à j
 « Visibilité » ci-dessus), les deux workflows apparaissent dans Studio → Workflows → Liste et le
 wrapper est disponible dans Vibe Work.
 
-**Sources de données** (voir `worker/sports/sources_odds.py` et `docs/methodes-sports.md`) :
-Winamax et Unibet France n'exposent pas d'API publique documentée pour les cotes en temps réel.
-Source canonique : **API de cotes licenciée** (ex. The Odds API, région UE) couvrant les deux
-bookmakers FR, avec table de mapping des codes (`winamax`, `unibet`) et des marchés vers le
-catalogue normalisé (`worker/sports/markets.py`) ; la clé API éventuelle se lit dans
-`ODDS_API_KEY` **dans l'activity** (jamais en dur). Alternative : scraping des pages publiques
-uniquement si conforme aux CGU/robots.txt, avec rate limiting, cache et arrêt gracieux. Le
-collecteur lit les marchés réellement offerts par le flux et les mappe vers le catalogue ; un
-marché non mappable est ignoré, jamais deviné. Statistiques par sport avec chaîne de secours et
-cache ; en dernier recours (tests), fixtures synthétiques embarquées. Si un bookmaker est
-indisponible, l'autre suffit ; si les deux le sont, la sortie indique « aucune donnée de cotes ».
+**Sources de données** (voir `worker/sports/sources_odds.py`, `worker/sports/sources_public.py` et `docs/methodes-sports.md`) :
+**Source prioritaire, gratuite et sans clé ni abonnement** : scraping des offres **publiques** des
+sites des bookmakers eux-mêmes (`worker/sports/sources_public.py`) — pages Winamax rendues côté
+serveur avec état `PRELOADED_STATE` embarqué (`/paris-sportifs/sports/{id}`, `/paris-sportifs/match/{id}`),
+et API publique **Kambi** qui alimente unibet.fr (`eu-offering-api.kambicdn.{com,net}/offering/v2018/ubfr/...`,
+GET JSON sans jeton, cotes en millièmes). Rate limiting strict (plafond de matchs/sport, délai entre
+requêtes, rate limit d'activity), User-Agent navigateur, timeouts, cache disque et **arrêt gracieux**
+si un site bloque. **Repli payant** : API de cotes licenciée (ex. The Odds API, région UE) si
+`ODDS_API_KEY` est présent (lu **dans l'activity**, jamais en dur), puis **cache disque**.
+Le collecteur lit les marchés réellement offerts par le flux et les mappe vers le catalogue
+(`worker/sports/markets.py`, alias winamax_fr / unibet_fr incl. libellés Kambi) ; un marché non
+mappable est ignoré, jamais deviné. Statistiques par sport avec chaîne de secours et cache ; en
+dernier recours (tests), fixtures synthétiques embarquées. Si un bookmaker est indisponible,
+l'autre suffit ; si les deux le sont, la sortie indique « aucune donnée de cotes ».
 
 ## Tests
 

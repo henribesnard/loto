@@ -18,11 +18,14 @@ Les fonctions de parsing sont pures (dict -> dict) et testées hors-ligne avec d
 """
 
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from typing import Optional
 
 from worker.sports.markets import normalize_market
+
+logger = logging.getLogger(__name__)
 
 _UA = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
@@ -42,8 +45,12 @@ WINAMAX_SPORT_KEYWORDS = {
     "rugby": ["rugby"],
 }
 
-KAMBI_DOMAINS = ["https://eu-offering-api.kambicdn.com", "https://eu-offering-api.kambicdn.net"]
-KAMBI_BRANDS = ["ubfr", "ubbe"]  # ubfr = Unibet FR ; ubbe en secours si ubfr renvoie 400
+KAMBI_DOMAINS = [
+    "https://eu-offering-api.kambicdn.com",
+    "https://eu-offering-api.kambicdn.net",
+    "https://eu-offering.kambicdn.org",
+]
+KAMBI_BRANDS = ["ubfr", "ubbe", "ubdk"]  # ubfr = Unibet FR ; ubbe/ubdk en secours si 400
 KAMBI_SPORT_PATHS = {
     "football": ["football"],
     "tennis": ["tennis"],
@@ -377,10 +384,12 @@ async def _get_json(client, url: str, params: Optional[dict] = None) -> Optional
     try:
         resp = await client.get(url, params=params, headers=_UA)
         if resp.status_code != 200:
+            logger.warning("public GET %s -> HTTP %s", url, resp.status_code)
             return None
         data = resp.json()
         return data if isinstance(data, dict) else None
-    except Exception:
+    except Exception as exc:
+        logger.warning("public GET %s -> erreur %r", url, exc)
         return None
 
 
@@ -388,9 +397,15 @@ async def _get_text(client, url: str) -> Optional[str]:
     try:
         resp = await client.get(url, headers=_UA)
         if resp.status_code != 200:
+            logger.warning("public GET %s -> HTTP %s", url, resp.status_code)
             return None
-        return resp.text
-    except Exception:
+        text = resp.text
+        if "PRELOADED_STATE" not in text:
+            logger.warning("public GET %s -> 200 mais sans PRELOADED_STATE (%d octets)", url, len(text))
+            return None
+        return text
+    except Exception as exc:
+        logger.warning("public GET %s -> erreur %r", url, exc)
         return None
 
 
