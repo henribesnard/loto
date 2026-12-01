@@ -27,6 +27,7 @@ vers le catalogue normalisé ; un marché non mappable est ignoré, jamais devin
 """
 
 import json
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -37,6 +38,8 @@ import mistralai.workflows as workflows
 from worker.sports.markets import normalize_market, parse_outcome
 from worker.sports.optimizer import _parse_iso
 from worker.sports.sources_public import fetch_public_bookmaker
+
+logger = logging.getLogger(__name__)
 
 ODDS_API_BASE = "https://api.the-odds-api.com/v4"
 
@@ -266,18 +269,25 @@ async def collecter_cotes_bookmaker(payload: dict) -> dict:
                     source = f"cache:{bookmaker}_{sport}"
             if events is None:
                 continue
+            raw_keys = sorted({str(m.get("key") or m.get("label")) for ev in events for m in (ev.get("markets") or [])})
             for event in events:
                 event_rows, _ = _rows_from_event(event, bookmaker, sport, now_iso)
                 rows.extend(event_rows)
             if source:
                 sources.append(source)
+            logger.info(
+                "cotes %s/%s: %d events, %d rows, marchés bruts vus=%s",
+                bookmaker, sport, len(events), len(rows), raw_keys[:12],
+            )
         if not sources:
             note = "bookmaker indisponible (ni site public ni API de cotes licenciée ni cache)"
 
     # filtre horizon : coup d'envoi >= now + horizon_minutes (horizon_iso calculé par le workflow)
     if horizon_iso:
         horizon_dt = _parse_iso(horizon_iso)
+        avant = len(rows)
         rows = [r for r in rows if _parse_iso(r["kickoff"]) >= horizon_dt]
+        logger.info("cotes %s: filtre horizon %s -> %d/%d rows restantes", bookmaker, horizon_iso, len(rows), avant)
 
     rows = _dedup_rows(rows)
     nb_events = len({r["match_id"] for r in rows})

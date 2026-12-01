@@ -483,6 +483,16 @@ async def fetch_unibet_public(sport: str, max_matches: int = MAX_MATCHES_PER_SPO
                             payload = await _get_json(client, url, params)
                             if payload is None:
                                 continue
+                            items = payload.get("events") or []
+                            if items and isinstance(items[0], dict):
+                                first = items[0]
+                                logger.info(
+                                    "kambi debug: payload keys=%s | item keys=%s | event keys=%s | mainBetOffer=%s",
+                                    sorted(payload.keys())[:8],
+                                    sorted(first.keys())[:12],
+                                    sorted((first.get("event") or {}).keys())[:12] if isinstance(first.get("event"), dict) else type(first.get("event")).__name__,
+                                    str(first.get("mainBetOffer"))[:200],
+                                )
                             events = kambi_events_from_listview(payload, sport, max_matches=max_matches)
                             if not events:
                                 continue
@@ -497,6 +507,8 @@ async def fetch_unibet_public(sport: str, max_matches: int = MAX_MATCHES_PER_SPO
                                     bo_url = f"{domain}/offering/v2018/{brand}/betoffer/event/{eid}.json"
                                     bo = await _get_json(client, bo_url, params)
                                     if bo:
+                                        types = sorted({str((o.get("betOfferType") or {}).get("name")) for o in (bo.get("betOffers") or [])[:40]})
+                                        logger.info("kambi debug: betoffer %s -> %d offers, types=%s", eid, len(bo.get("betOffers") or []), types[:10])
                                         meta = kambi_event_from_betoffers(bo, sport, meta)
                                 out.append(meta)
                             return out or None
