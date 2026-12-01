@@ -1,0 +1,82 @@
+{
+  "evt-foot-proche": {
+    "match_id": "evt-foot-proche",
+    "sport": "football",
+    "selections": [
+      {"market": "football.result_1x2", "selection": "1", "line": null, "proba_estimee": 0.85, "confiance": 0.5, "rationale": "Reims en forme à domicile (données limitées, evidence faible) : estimation prudente.", "evidence_level": "low", "insufficient_data": true}
+    ]
+  },
+  "evt-foot-psg-om": {
+    "match_id": "evt-foot-psg-om",
+    "sport": "football",
+    "selections": [
+      {"market": "football.result_1x2", "selection": "1", "line": null, "proba_estimee": 0.80, "confiance": 0.85, "rationale": "Forme PSG V,V,V,V,N, xG récent 2.1, H2H 3V-1N-1D, absence d'un central de l'OM : estimation fondée sur ces stats.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "football.btts", "selection": "oui", "line": null, "proba_estimee": 0.74, "confiance": 0.8, "rationale": "Deux attaques titulaires, xG réciproques élevés (2.1 vs 1.2), H2H offensifs : BTTS estimé probable.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "football.total_buts", "selection": "over", "line": 2.5, "proba_estimee": 0.72, "confiance": 0.75, "rationale": "Rythme offensif des deux équipes (xG combiné > 3 sur les 5 derniers) : over 2.5 justifié.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "football.double_chance", "selection": "12", "line": null, "proba_estimee": 0.62, "confiance": 0.7, "rationale": "Double chance 12 estimée à 0.62 mais cote très basse (1.30) : edge négatif attendu, à filtrer par min_edge.", "evidence_level": "high", "insufficient_data": false}
+    ]
+  },
+  "evt-foot-losc-lille": {
+    "match_id": "evt-foot-losc-lille",
+    "sport": "football",
+    "selections": [
+      {"market": "football.result_1x2", "selection": "1", "line": null, "proba_estimee": 0.72, "confiance": 0.75, "rationale": "LOSC à domicile solide (V,D,V,N,V) malgré l'absence de l'ailier de Lille : avantage domicile estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "football.total_buts", "selection": "over", "line": 2.5, "proba_estimee": 0.70, "confiance": 0.7, "rationale": "H2H à buts (2V-2N-1D, scores récents élevés) : over 2.5 estimé.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "football.double_chance", "selection": "X2", "line": null, "proba_estimee": 0.72, "confiance": 0.7, "rationale": "Lille solide à l'extérieur (V,V,D,V,V) et nul fréquent dans ce H2H : double chance X2 estimée (marché offert chez unibet_fr).", "evidence_level": "medium", "insufficient_data": false}
+    ]
+  },
+  "evt-tennis-djoko-alca": {
+    "match_id": "evt-tennis-djoko-alca",
+    "sport": "tennis",
+    "selections": [
+      {"market": "tennis.match_winner", "selection": "2", "line": null, "proba_estimee": 0.78, "confiance": 0.8, "rationale": "Alcaraz mieux classé (3e vs 5e), forme V,V,D,V,V, fatigue de Djokovic (3 matchs en 5 jours) sur dur : avantage Alcaraz estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "tennis.total_jeux", "selection": "over", "line": 22.5, "proba_estimee": 0.76, "confiance": 0.75, "rationale": "H2H serrés (3-2 à l'avantage d'Alcaraz, matchs longs) : total de jeux > 22.5 estimé.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "tennis.tie_break", "selection": "oui", "line": null, "proba_estimee": 0.70, "confiance": 0.65, "rationale": "Matchs H2H très disputés, niveaux proches : un tie-break est estimé probable.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "tennis.aces_joueur", "selection": "over", "line": 8.5, "proba_estimee": 0.65, "confiance": 0.3, "rationale": "Données d'aces insuffisantes sur ce tournoi : pas assez d'evidence.", "evidence_level": "low", "insufficient_data": true}
+    ]
+  },
+  "evt-tennis-sinner-zverev": {
+    "match_id": "evt-tennis-sinner-zverev",
+    "sport": "tennis",
+    "selections": [
+      {"market": "tennis.match_winner", "selection": "1", "line": null, "proba_estimee": 0.82, "confiance": 0.85, "rationale": "Sinner n°1, forme parfaite V,V,V,V,V, surface dur intérieur favorable : favori estimé.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "tennis.handicap_jeux", "selection": "1", "line": -5.5, "proba_estimee": 0.78, "confiance": 0.75, "rationale": "Domination récente de Sinner (classement 1 vs 4) : handicap -5.5 jeux estimé couvrable.", "evidence_level": "medium", "insufficient_data": false}
+    ]
+  },
+  "evt-basket-lal-ny": {
+    "match_id": "evt-basket-lal-ny",
+    "sport": "basketball",
+    "selections": [
+      {"market": "basketball.match_winner", "selection": "2", "line": null, "proba_estimee": 0.70, "confiance": 0.7, "rationale": "Knicks a gagné 3 des 5 derniers H2H et sont en forme (V,V,D,V,V) malgré la blessure du meneur remplaçant des Lakers.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "basketball.total_points", "selection": "over", "line": 220.5, "proba_estimee": 0.74, "confiance": 0.75, "rationale": "Deux équipes à rythme offensif élevé, H2H à plus de 220 points : over estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "basketball.total_points", "selection": "under", "line": 220.5, "proba_estimee": 0.55, "confiance": 0.4, "rationale": "Estimation prudente de l'under, peu de données récentes sur le rythme défensif : edge négatif, à filtrer.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "basketball.points_joueur", "selection": "over", "line": 25.5, "proba_estimee": 0.68, "confiance": 0.3, "rationale": "Statistiques de points de James insuffisantes sur ce mois : pas assez d'evidence.", "evidence_level": "low", "insufficient_data": true}
+    ]
+  },
+  "evt-handball-psg-nantes": {
+    "match_id": "evt-handball-psg-nantes",
+    "sport": "handball",
+    "selections": [
+      {"market": "handball.result_1x2", "selection": "1", "line": null, "proba_estimee": 0.84, "confiance": 0.9, "rationale": "PSG invaincu à domicile (V,V,V,V,V), H2H 4 victoires sur 4 : favori très estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "handball.total_buts", "selection": "over", "line": 55.5, "proba_estimee": 0.74, "confiance": 0.75, "rationale": "PSG meilleure attaque, Nantes encaisse beaucoup (forme D,N,V,D,V) : over 55.5 estimé.", "evidence_level": "high", "insufficient_data": false}
+    ]
+  },
+  "evt-volley-paris-tours": {
+    "match_id": "evt-volley-paris-tours",
+    "sport": "volleyball",
+    "selections": [
+      {"market": "volleyball.match_winner", "selection": "1", "line": null, "proba_estimee": 0.80, "confiance": 0.7, "rationale": "Paris en forme (V,V,D,V) à domicile contre Tours (V,N,V,D) : avantage domicile estimé, evidence moyenne.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "volleyball.match_winner", "selection": "2", "line": null, "proba_estimee": 0.55, "confiance": 0.4, "rationale": "Tours outsider, estimation basse : proba sous le seuil, à filtrer.", "evidence_level": "medium", "insufficient_data": false},
+      {"market": "volleyball.total_sets", "selection": "over", "line": 3.5, "proba_estimee": 0.68, "confiance": 0.65, "rationale": "Deux équipes capables de pousser au 5e set (formes irrégulières) : over 3.5 sets estimé.", "evidence_level": "medium", "insufficient_data": false}
+    ]
+  },
+  "evt-rugby-toulouse-racing": {
+    "match_id": "evt-rugby-toulouse-racing",
+    "sport": "rugby",
+    "selections": [
+      {"market": "rugby.result_1x2", "selection": "1", "line": null, "proba_estimee": 0.83, "confiance": 0.85, "rationale": "Toulouse forme V,V,V,D,V, H2H 4 victoires sur 5, derby à domicile avec enjeu élevé : favori estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "rugby.total_points", "selection": "over", "line": 25.5, "proba_estimee": 0.72, "confiance": 0.75, "rationale": "Derby offensif, deux équipes à plus de 25 points en moyenne : over 25.5 estimé.", "evidence_level": "high", "insufficient_data": false},
+      {"market": "rugby.essais_total", "selection": "over", "line": 2.5, "proba_estimee": 0.70, "confiance": 0.7, "rationale": "Derby offensif, Toulouse meilleur attaque du championnat : over 2.5 essais estimé (marché offert chez unibet_fr).", "evidence_level": "medium", "insufficient_data": false}
+    ]
+  }
+}

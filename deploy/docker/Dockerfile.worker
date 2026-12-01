@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+# Image du worker Mistral Workflows pour lotagent.
+# Contexte de build : racine du dépôt (tout ce que COPY utilise est à l'intérieur).
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    # SDK 3.x pinned : en 4.0.0, workflow.define() n'accepte plus workflow_display_name /
+    # workflow_description -> les modules de workflows échouent à l'import et le worker
+    # n'enregistre aucun workflow (découverte qui ignore le module en erreur).
+    && pip install --no-cache-dir "mistralai-workflows[mistralai]>=3.17.1,<4.0.0" "pydantic>=2"
+
+COPY . .
+
+ENV PYTHONPATH=/app:/app/apps/worker/src
+
+CMD ["python", "-m", "worker.entrypoints.worker"]
